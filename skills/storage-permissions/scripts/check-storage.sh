@@ -20,4 +20,5 @@ for dir in "$HOME/storage/shared" "$HOME/storage/downloads"; do
     printf '%s\n' "$(basename "$dir")_writable: $([ -w "$dir" ] && printf yes || printf no)"
   fi
 done
-printf '%s\n' "home_free_mib: $(df -P "$HOME" 2>/dev/null | awk 'NR==2 {printf "%d", $4/1024}' || printf unknown)"
+# Toybox (Android) reports 512-byte blocks for -P; -k is KiB on toybox, busybox and GNU.
+printf '%s\n' "home_free_mib: $(df -Pk "$HOME" 2>/dev/null | awk 'NR==2 {printf "%d", $4/1024}' || printf unknown)"

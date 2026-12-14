@@ -138,3 +138,27 @@ def test_environment_skill_lists_every_class():
 def test_agents_md_tells_agents_to_classify_first():
     text = (ROOT / "AGENTS.md").read_text()
     assert "environment_class" in text and "tur-repo" in text
+
+
+def test_home_free_is_kib_when_df_reports_512_byte_blocks(tmp_path):
+    # Android's toybox prints 512-byte blocks for `df -P`; only `-k` guarantees KiB.
+    df = "\n".join([
+        'case "$1" in',
+        '  *k*) blocks="1024-blocks"; avail=2097152 ;;',
+        '  *) blocks="512-blocks"; avail=4194304 ;;',
+        'esac',
+        'echo "Filesystem $blocks Used Available Capacity Mounted on"',
+        'echo "/dev/block/dm-54 $avail 0 $avail 1% /data/user/0"',
+    ])
+    facts = run(tmp_path, env={"PREFIX": TERMUX_PREFIX}, shim={"df": df})
+    assert facts["home_free"] == "2048 MiB"
+
+
+def test_low_space_warning_fires_below_one_gib(tmp_path):
+    df = "\n".join([
+        'echo "Filesystem 1024-blocks Used Available Capacity Mounted on"',
+        'echo "/dev/block/dm-54 2000000 1999500 524288 100% /data/user/0"',
+    ])
+    facts = run(tmp_path, env={"PREFIX": TERMUX_PREFIX}, shim={"df": df})
+    assert facts["home_free"] == "512 MiB"
+    assert facts["low_space_warning"] == "storage"

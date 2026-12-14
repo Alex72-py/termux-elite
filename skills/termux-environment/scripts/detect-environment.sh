@@ -139,10 +139,15 @@ done
 printf '%s\n' "storage_shared:"
 if [ -e "$HOME/storage/shared" ]; then printf '%s\n' "  present"; else printf '%s\n' "  absent"; fi
 
-mem=$(awk '/^MemAvailable:/ {printf "%d MiB", $2/1024}' /proc/meminfo 2>/dev/null || true)
-disk=$(df -P "$HOME" 2>/dev/null | awk 'NR==2 {printf "%d MiB", $4/1024}' || true)
-show memory_available "$mem"
-show home_free "$disk"
+mem_kib=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo 2>/dev/null || true)
+# Toybox (Android) reports 512-byte blocks for -P; -k is KiB on toybox, busybox and GNU.
+disk_kib=$(df -Pk "$HOME" 2>/dev/null | awk 'NR==2 {print $4}' || true)
+show memory_available "${mem_kib:+$((mem_kib / 1024)) MiB}"
+show home_free "${disk_kib:+$((disk_kib / 1024)) MiB}"
+low=
+if [ -n "$disk_kib" ] && [ "$disk_kib" -lt 1048576 ]; then low=storage; fi
+if [ -n "$mem_kib" ] && [ "$mem_kib" -lt 1048576 ]; then low="${low:+$low,}memory"; fi
+show low_space_warning "${low:-no}"
 
 printf '%s\n' "tools:"
 for tool in python python3 pip git gh clang make cmake pkg-config rustc cargo go node npm adb tmux proot-distro termux-api termux-wake-lock; do
