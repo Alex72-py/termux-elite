@@ -14,4 +14,5 @@ for f in "${PREFIX:-/nonexistent}/etc/apt/sources.list" "${PREFIX:-/nonexistent}
 done | sort -u
 broken=$(dpkg --audit 2>/dev/null | wc -l | tr -d ' ' || true)
 printf '%s\n' "dpkg_audit_lines: ${broken:-unknown}"
-printf '%s\n' "home_free_mib: $(df -P "$HOME" 2>/dev/null | awk 'NR==2 {printf "%d", $4/1024}' || printf unknown)"
+# Toybox (Android) reports 512-byte blocks for -P; -k is KiB on toybox, busybox and GNU.
+printf '%s\n' "home_free_mib: $(df -Pk "$HOME" 2>/dev/null | awk 'NR==2 {printf "%d", $4/1024}' || printf unknown)"
