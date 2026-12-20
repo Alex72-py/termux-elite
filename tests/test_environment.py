@@ -161,4 +161,5 @@ def test_low_space_warning_fires_below_one_gib(tmp_path):
     ])
     facts = run(tmp_path, env={"PREFIX": TERMUX_PREFIX}, shim={"df": df})
     assert facts["home_free"] == "512 MiB"
-    assert facts["low_space_warning"] == "storage"
+    # Memory comes from the real /proc/meminfo, so the host may add "memory" too.
+    assert "storage" in facts["low_space_warning"].split(",")
